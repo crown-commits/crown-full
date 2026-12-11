@@ -2,6 +2,7 @@ import type { Db } from "mongodb";
 import QRCode from "qrcode";
 import { fullAddress, site } from "../content/site";
 import { rupees } from "./dates";
+import { GST_PERCENT } from "./gst";
 import { orderState, reconcilePayment, salesOpen } from "./events";
 import { records } from "./store";
 import { fmtWhen } from "./time";
@@ -35,7 +36,9 @@ async function confirmation(order: Order, event: TicketedEvent, origin: string) 
     `Booking reference: ${order.ref}`,
     `${fmtWhen(event.startsAt, event.endsAt, event.dateOnly)}${event.dateOnly ? " · Event time to be announced" : " IST"}`,
     `${site.legalName}, ${fullAddress()}`,
-    order.amount ? `Paid: ${rupees(order.amount)}` : "Free booking",
+    order.amount
+      ? `Paid: ${rupees(order.amount)}${order.gst ? ` (${rupees(order.subtotal ?? order.amount - order.gst)} + ${rupees(order.gst)} GST at ${GST_PERCENT}%)` : ""}`
+      : "Free booking",
   ];
   const passes = await Promise.all(order.tickets.map(async (ticket) => {
     // The public site forwards this check-in path to the configured staff dashboard.

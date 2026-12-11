@@ -3,6 +3,7 @@ import { normalisePhone } from "./phone";
 import { ensureCaptured, orderPayments } from "./razorpay";
 import { mutateDB } from "./store";
 import type { DB, Order, OrderItem, Ticket, TicketedEvent } from "./types";
+import { toPaise, withGst } from "./gst";
 
 /** Seats stay held this long while the visitor pays. Checkout closes a minute earlier. */
 export const HOLD_MINUTES = 15;
@@ -205,7 +206,7 @@ export function createOrder(input: OrderInput): Promise<Order> {
       items.push({ tierId, name: tier.name, price: tier.price, admits: tier.admits, qty });
     }
 
-    const amount = items.reduce((n, i) => n + i.price * i.qty, 0);
+    const { subtotal, gst, total: amount } = withGst(items.reduce((n, i) => n + i.price * i.qty, 0));
     const iso = new Date(now).toISOString();
     const taken = new Set(db.orders.map((o) => o.ref));
     let ref: string;
@@ -218,6 +219,8 @@ export function createOrder(input: OrderInput): Promise<Order> {
       eventId: event.id,
       items,
       amount,
+      subtotal,
+      gst,
       name: input.name,
       phone: input.phone,
       email: input.email,
@@ -301,7 +304,7 @@ export async function reconcilePayment(order: Order) {
   const payment = payments.find((p) => p.status === "captured" || p.status === "authorized");
   if (!payment) return { order, unpaid: payments.every((p) => p.status === "failed") };
 
-  await ensureCaptured(payment.id, order.amount * 100, order.razorpayOrderId);
+  await ensureCaptured(payment.id, toPaise(order.amount), order.razorpayOrderId);
   return { order: (await markPaid({ ref: order.ref }, payment.id)) ?? order, unpaid: false };
 }
 

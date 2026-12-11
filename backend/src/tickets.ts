@@ -8,6 +8,8 @@ import {
   createRazorpayOrder, ensureCaptured, razorpayConfigured, razorpayKeyId,
   verifyPaymentSignature, verifyWebhookSignature,
 } from "./lib/razorpay";
+import { rupees } from "./lib/dates";
+import { GST_PERCENT, toPaise, withGst } from "./lib/gst";
 import { readDB } from "./lib/store";
 import { throttled } from "./lib/throttle";
 import { icsStamp, istDate } from "./lib/time";
@@ -54,12 +56,20 @@ ticketRoutes.post("/orders", json, async (req, res) => {
 
   const { events } = await readDB();
   const event = events.find((item) => item.id === order.eventId)!;
+  const { subtotal, gst } = order.subtotal === undefined ? withGst(order.amount) : { subtotal: order.subtotal, gst: order.gst ?? 0 };
+  const passes = order.items.map((item) => `${item.qty} × ${item.name}`).join(", ");
+  // Razorpay shows this under the merchant name, so guests see how the total is made up.
+  const description = `${passes} · ${rupees(subtotal)} + ${rupees(gst)} GST (${GST_PERCENT}%)`.slice(0, 255);
   try {
-    const rzp = await createRazorpayOrder(order.amount * 100, order.ref, { ref: order.ref, event: event.slug });
+    const rzp = await createRazorpayOrder(toPaise(order.amount), order.ref, {
+      ref: order.ref, event: event.slug, passes: passes.slice(0, 250),
+      subtotal: rupees(subtotal), gst: `${rupees(gst)} (${GST_PERCENT}%)`, total: rupees(order.amount),
+    });
     await attachRazorpayOrder(order.ref, rzp.id);
     return res.status(201).json({
       ref: order.ref, token: order.token, keyId: razorpayKeyId(), razorpayOrderId: rzp.id,
-      amount: rzp.amount, currency: rzp.currency, description: event.title, holdMinutes: HOLD_MINUTES,
+      amount: rzp.amount, currency: rzp.currency, description, eventTitle: event.title, holdMinutes: HOLD_MINUTES,
+      subtotal, gst, total: order.amount, gstPercent: GST_PERCENT,
       prefill: { name: order.name, contact: order.phone, email: order.email ?? undefined },
     });
   } catch (error) {
@@ -80,7 +90,7 @@ ticketRoutes.post("/orders/verify", json, async (req, res) => {
   }
   if (order.status === "paid" || order.status === "refunded") return res.json({ ok: true, status: order.status });
   try {
-    await ensureCaptured(payment, order.amount * 100, orderId);
+    await ensureCaptured(payment, toPaise(order.amount), orderId);
   } catch (error) {
     console.error("[orders] Payment confirmation pending", order.ref, error);
     return res.status(202).json({ status: "pending" });
@@ -169,8 +179,8 @@ ticketRoutes.post("/razorpay/webhook", express.raw({ type: "application/json", l
   if (orderId && (hook.event === "payment.captured" || hook.event === "order.paid")) {
     const { orders } = await readDB();
     const order = orders.find((item) => item.razorpayOrderId === orderId);
-    if (order && (payment?.status === "captured" && payment.amount === order.amount * 100 ||
-      entity?.status === "paid" && entity.amount_paid === order.amount * 100)) {
+    if (order && (payment?.status === "captured" && payment.amount === toPaise(order.amount) ||
+      entity?.status === "paid" && entity.amount_paid === toPaise(order.amount))) {
       await markPaid({ ref: order.ref }, payment?.id ?? null);
     }
   }
