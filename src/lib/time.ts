@@ -1,4 +1,4 @@
-import { MONTHS, WEEKDAYS } from "./dates";
+import { fmtLong, MONTHS, WEEKDAYS } from "./dates";
 
 /**
  * Event times are stored as ISO strings with the +05:30 offset and always shown in India
@@ -48,7 +48,8 @@ export function dateParts(iso: string) {
 }
 
 /** Shows the closing date when an event runs into a later day. */
-export function fmtWhen(startsAt: string, endsAt: string): string {
+export function fmtWhen(startsAt: string, endsAt: string, dateOnly?: boolean): string {
+  if (dateOnly) return fmtLong(istDate(startsAt));
   const start = `${fmtDayLong(startsAt)}, ${fmtClock(startsAt)}`;
   const end = fmtClock(endsAt);
   if (istDate(startsAt) === istDate(endsAt)) return `${start} to ${end}`;

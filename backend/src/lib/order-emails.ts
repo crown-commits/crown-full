@@ -33,7 +33,7 @@ async function confirmation(order: Order, event: TicketedEvent, origin: string) 
   ticketsUrl.searchParams.set("k", order.token);
   const details = [
     `Booking reference: ${order.ref}`,
-    `${fmtWhen(event.startsAt, event.endsAt)} IST`,
+    `${fmtWhen(event.startsAt, event.endsAt, event.dateOnly)}${event.dateOnly ? " · Event time to be announced" : " IST"}`,
     `${site.legalName}, ${fullAddress()}`,
     order.amount ? `Paid: ${rupees(order.amount)}` : "Free booking",
   ];

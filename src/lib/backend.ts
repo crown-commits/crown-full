@@ -50,7 +50,7 @@ export function getEvent(slug: string, preview?: string) {
 type TicketResult = {
   order: Order;
   status: Order["status"] | "expired";
-  event: Pick<TicketedEvent, "slug" | "title" | "startsAt" | "endsAt"> & { cancelled: boolean };
+  event: Pick<TicketedEvent, "slug" | "title" | "startsAt" | "endsAt" | "dateOnly"> & { cancelled: boolean };
 };
 export function getTickets(ref: string, token: string) {
   return request<TicketResult>(`/api/tickets/${encodeURIComponent(ref)}?k=${encodeURIComponent(token)}`);

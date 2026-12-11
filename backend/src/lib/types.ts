@@ -25,6 +25,7 @@ export type TicketedEvent = {
   /** ISO 8601 with the +05:30 offset. */
   startsAt: string;
   endsAt: string;
+  dateOnly?: boolean;
   image?: EventImage;
   sections?: { id: string; title: string; html: string }[];
   deletedAt?: string;

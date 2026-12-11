@@ -166,10 +166,13 @@ export function saveEvent(id: string | undefined, raw: unknown) {
 
     const stamp = Math.max(Date.now(), existing ? Date.parse(existing.updatedAt) + 1 : 0);
     const now = new Date(stamp).toISOString();
+    const dateOnly = body.dateOnly === true || (body.dateOnly !== false && existing?.dateOnly &&
+      existing.startsAt === startsAt && existing.endsAt === endsAt);
     const saved: TicketedEvent = {
       id: existing?.id ?? `event_${randomUUID()}`, title, slug, startsAt, endsAt, status, teaser, description,
       highlights, goodToKnow, image, gallery, tiers, featured, category, theme: theme as EventTheme, sections,
       createdAt: existing?.createdAt ?? now, updatedAt: now, source: existing?.source ?? "admin",
+      ...(dateOnly && { dateOnly: true }),
     };
     if (featured && status === "published") {
       for (const event of db.events) {

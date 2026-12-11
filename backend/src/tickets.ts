@@ -1,4 +1,5 @@
 import express, { type Request } from "express";
+import { addDays } from "./lib/dates";
 import {
   attachRazorpayOrder, cancelPendingOrder, createOrder, HOLD_MINUTES, markPaid, OrderError,
   orderState, reconcile, tokenMatches, validateOrder,
@@ -9,7 +10,7 @@ import {
 } from "./lib/razorpay";
 import { readDB } from "./lib/store";
 import { throttled } from "./lib/throttle";
-import { icsStamp } from "./lib/time";
+import { icsStamp, istDate } from "./lib/time";
 import { fullAddress, site } from "./content/site";
 
 export const ticketRoutes = express.Router();
@@ -103,7 +104,7 @@ ticketRoutes.get("/tickets/:ref", async (req, res) => {
   if (!event) return res.status(404).json({ error: "Event not found." });
   return res.json({
     order: { ...checked, token: undefined, emailDelivery: undefined }, status: orderState(checked),
-    event: { slug: event.slug, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt,
+    event: { slug: event.slug, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, dateOnly: event.dateOnly,
       cancelled: event.status === "cancelled" || Boolean(event.deletedAt) },
   });
 });
@@ -116,10 +117,15 @@ ticketRoutes.get("/orders/ics", async (req, res) => {
   const { events } = await readDB();
   const event = events.find((item) => item.id === order.eventId);
   if (!event) return res.sendStatus(404);
+  const startDate = istDate(event.startsAt);
+  const timing = event.dateOnly ? [
+    `DTSTART;VALUE=DATE:${startDate.replaceAll("-", "")}`,
+    `DTEND;VALUE=DATE:${addDays(startDate, 1).replaceAll("-", "")}`,
+  ] : [`DTSTART:${icsStamp(event.startsAt)}`, `DTEND:${icsStamp(event.endsAt)}`];
   const calendar = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Crown Palace Sagar//Tickets//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     `UID:${order.ref}@crownpalace`, `DTSTAMP:${icsStamp(new Date().toISOString())}`,
-    `DTSTART:${icsStamp(event.startsAt)}`, `DTEND:${icsStamp(event.endsAt)}`, `SUMMARY:${escapeCalendar(event.title)}`,
+    ...timing, `SUMMARY:${escapeCalendar(event.title)}`,
     `LOCATION:${escapeCalendar(`${site.legalName}, ${fullAddress()}`)}`,
     `DESCRIPTION:${escapeCalendar(`Booking ${order.ref}. ${order.tickets.length} ticket(s).`)}`,
     "END:VEVENT", "END:VCALENDAR",

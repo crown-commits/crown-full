@@ -64,7 +64,7 @@ export default async function NewYearBashPage({ searchParams }: { searchParams: 
 
             <div className={styles.heroMain}>
               <Image className={styles.logo} src={bash.logo} alt="The Crown Palace" width={2146} height={733} sizes="220px" />
-              <p className={styles.heroDate}>{event ? `${fmtWhen(event.startsAt, event.endsAt)} IST` : fmtLong(bash.date)}</p>
+              <p className={styles.heroDate}>{event && !event.dateOnly ? `${fmtWhen(event.startsAt, event.endsAt)} IST` : fmtLong(bash.date)}</p>
               <h1 className={styles.title}>
                 <span>The Crown</span>{" "}New Year{" "}<em>Bash 2.0</em>
               </h1>

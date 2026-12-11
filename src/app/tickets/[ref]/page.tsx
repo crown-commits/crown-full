@@ -27,7 +27,7 @@ export default async function TicketsPage({ params, searchParams }: { params: Pa
   const result = key ? await getTickets(ref, key) : null;
   if (!result) notFound();
   const { order, event, status: state } = result;
-  const when = fmtWhen(event.startsAt, event.endsAt);
+  const when = fmtWhen(event.startsAt, event.endsAt, event.dateOnly);
   const eventHref = `/events/${event.slug}`;
 
   if (state !== "paid") {
