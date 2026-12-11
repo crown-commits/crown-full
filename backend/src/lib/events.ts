@@ -232,6 +232,9 @@ export function createOrder(input: OrderInput): Promise<Order> {
       updatedAt: iso,
       source: "web",
     };
+    if (order.email && order.status === "paid") {
+      order.emailDelivery = { kind: "confirmation", nextAttemptAt: iso };
+    }
     db.orders.push(order);
     return order;
   });
@@ -241,6 +244,9 @@ export function attachRazorpayOrder(ref: string, razorpayOrderId: string) {
   return mutateDB((db) => {
     const o = db.orders.find((x) => x.ref === ref);
     if (o) {
+      if (o.email && o.status === "pending" && !o.razorpayOrderId) {
+        o.emailDelivery = { kind: "unpaid", nextAttemptAt: o.holdExpiresAt };
+      }
       o.razorpayOrderId = razorpayOrderId;
       o.updatedAt = new Date().toISOString();
     }
@@ -278,6 +284,7 @@ export function markPaid(match: { ref?: string; razorpayOrderId?: string }, paym
     o.paidAt = new Date(now).toISOString();
     o.updatedAt = o.paidAt;
     o.tickets = issueTickets(o.items, db.orders);
+    if (o.email) o.emailDelivery = { kind: "confirmation", nextAttemptAt: o.paidAt };
     return o;
   });
 }
@@ -286,14 +293,21 @@ export function markPaid(match: { ref?: string; razorpayOrderId?: string }, paym
  * For a pending order, asks Razorpay whether a payment went through (for example when the
  * visitor closed the tab before the browser confirmed it) and confirms the order if so.
  */
+export async function reconcilePayment(order: Order) {
+  if ((order.status !== "pending" && order.status !== "cancelled") || !order.razorpayOrderId) {
+    return { order, unpaid: false };
+  }
+  const payments = await orderPayments(order.razorpayOrderId);
+  const payment = payments.find((p) => p.status === "captured" || p.status === "authorized");
+  if (!payment) return { order, unpaid: payments.every((p) => p.status === "failed") };
+
+  await ensureCaptured(payment.id, order.amount * 100, order.razorpayOrderId);
+  return { order: (await markPaid({ ref: order.ref }, payment.id)) ?? order, unpaid: false };
+}
+
 export async function reconcile(order: Order): Promise<Order> {
-  if ((order.status !== "pending" && order.status !== "cancelled") || !order.razorpayOrderId) return order;
   try {
-    const payments = await orderPayments(order.razorpayOrderId);
-    const ok = payments.find((p) => p.status === "captured" || p.status === "authorized");
-    if (!ok) return order;
-    await ensureCaptured(ok.id, order.amount * 100, order.razorpayOrderId);
-    return (await markPaid({ ref: order.ref }, ok.id)) ?? order;
+    return (await reconcilePayment(order)).order;
   } catch (err) {
     console.error("[orders] reconcile failed", order.ref, err);
     return order;

@@ -47,7 +47,8 @@ export function createRazorpayOrder(amount: number, receipt: string, notes: Reco
 
 export async function orderPayments(razorpayOrderId: string): Promise<RazorpayPayment[]> {
   const res = await call<{ items: RazorpayPayment[] }>(`/orders/${razorpayOrderId}/payments`);
-  return res.items ?? [];
+  if (!Array.isArray(res?.items)) throw new Error("Razorpay did not return the order's payments.");
+  return res.items;
 }
 
 /** If the account captures manually, capture an authorised payment so it isn't auto-refunded. */

@@ -4,9 +4,11 @@ import Link from "next/link";
 import Countdown from "@/components/events/Countdown";
 import EventMosaic from "@/components/events/EventMosaic";
 import EventSound from "@/components/events/EventSound";
+import NewYearBashPromo from "@/components/events/NewYearBashPromo";
 import Footer from "@/components/Footer";
 import Nav from "@/components/Nav";
 import { priceLabel } from "@/components/home/WhatsOn";
+import { newYearBash, showNewYearBash } from "@/content/new-year-bash";
 import { eventCovers, isEventUpload } from "@/lib/event-media";
 import { getEvents } from "@/lib/backend";
 import { dateParts, fmtClock, fmtDayShort } from "@/lib/time";
@@ -22,7 +24,9 @@ export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
   const { list, featuredId, now, unavailable } = await getEvents();
-  const featured = list.find((event) => event.id === featuredId);
+  const showBash = showNewYearBash(now);
+  const calendar = showBash ? list.filter((event) => event.slug !== newYearBash.slug) : list;
+  const featured = calendar.find((event) => event.id === featuredId);
   const featuredDate = featured && dateParts(featured.startsAt);
 
   return (
@@ -73,9 +77,10 @@ export default async function EventsPage() {
               )}
             </div>
 
-            {list.length ? (
+            {showBash && <NewYearBashPromo heading="h3" />}
+            {calendar.length ? (
               <ul className={styles.cards}>
-                {list.map((event) => {
+                {calendar.map((event) => {
                   const date = dateParts(event.startsAt);
                   const href = `/events/${event.slug}`;
                   return (
@@ -107,7 +112,7 @@ export default async function EventsPage() {
                   );
                 })}
               </ul>
-            ) : (
+            ) : !showBash && (
               <div className={styles.empty}>
                 <p>{unavailable ? "The event calendar is temporarily unavailable." : "New events will be announced here."}</p>
               </div>

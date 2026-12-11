@@ -3,6 +3,7 @@ import { adminEnabled, ADMIN_TTL_MS, createAdminSession, previewToken, validAdmi
 import { availability, orderState } from "./lib/events";
 import { readDB } from "./lib/store";
 import { throttled } from "./lib/throttle";
+import type { Order } from "./lib/types";
 import { checkInTicket, deleteEvent, saveEvent } from "./event-editor";
 import { finishMediaUpload, prepareMediaUpload } from "./event-images";
 
@@ -32,7 +33,7 @@ staffRoutes.use((req, res, next) => {
   next();
 });
 
-function removeToken<T extends { token: string }>({ token: _token, ...record }: T) {
+function staffOrder({ token: _token, emailDelivery: _emailDelivery, ...record }: Order) {
   return record;
 }
 
@@ -41,7 +42,7 @@ staffRoutes.get("/dashboard", async (_req, res) => {
   const { events, orders } = db;
   const now = Date.now();
   res.json({
-    now, events, orders: orders.map((order) => ({ ...removeToken(order), displayStatus: orderState(order, now) })),
+    now, events, orders: orders.map((order) => ({ ...staffOrder(order), displayStatus: orderState(order, now) })),
     inventory: Object.fromEntries(events.map((event) => [event.id, availability(db, event, now)])),
   });
 });

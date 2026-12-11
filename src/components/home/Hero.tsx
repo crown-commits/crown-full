@@ -14,7 +14,14 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const WORD = "Crown Palace";
 
-export type HeroTeaser = { href: string; title: string; when: string; image?: { src: string; alt: string; focus?: string } };
+export type HeroTeaser = {
+  href: string;
+  title: string;
+  when: string;
+  image?: { src: string; alt: string; focus?: string };
+  label?: string;
+  scrollTarget?: string;
+};
 
 export default function Hero({ teaser }: { teaser?: HeroTeaser | null }) {
   const root = useRef<HTMLElement>(null);
@@ -74,7 +81,7 @@ export default function Hero({ teaser }: { teaser?: HeroTeaser | null }) {
               <span className={styles.teaserText}>
                 <span className={styles.teaserKicker}>
                   <span className={styles.pulse} aria-hidden="true" />
-                  Tickets on sale
+                  {teaser.label ?? "Tickets on sale"}
                 </span>
                 <span className={styles.teaserTitle}>{teaser.title}</span>
                 <span className={styles.teaserWhen}>{teaser.when}</span>
@@ -85,7 +92,7 @@ export default function Hero({ teaser }: { teaser?: HeroTeaser | null }) {
               Thirty-five rooms, a restaurant and a calendar of live events.
             </p>
           )}
-          <a href={teaser ? "#whats-on" : "#intro"} className={styles.cue} data-hero-hide data-hero-fade>
+          <a href={teaser ? teaser.scrollTarget ?? "#whats-on" : "#intro"} className={styles.cue} data-hero-hide data-hero-fade>
             <span>Scroll</span>
             <span className={styles.cueLine} aria-hidden="true" />
           </a>

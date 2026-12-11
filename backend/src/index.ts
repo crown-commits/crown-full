@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import express, { type ErrorRequestHandler } from "express";
 import { connectStore } from "./lib/store";
 import { OrderError } from "./lib/events";
+import { startOrderEmails } from "./lib/order-emails";
 import { staffRoutes } from "./staff";
 import { ticketRoutes } from "./tickets";
 import { publicRoutes } from "./public";
@@ -42,6 +43,7 @@ async function start() {
   const port = Number(process.env.PORT || 5000);
   app.listen(port, process.env.HOST || "0.0.0.0", () => console.log(`Crown Palace API is listening on port ${port}`))
     .on("error", (error) => { console.error(error); process.exit(1); });
+  startOrderEmails(db);
 }
 
 start().catch((error) => { console.error(error); process.exit(1); });

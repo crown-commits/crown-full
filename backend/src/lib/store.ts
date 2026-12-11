@@ -34,7 +34,7 @@ export function connectStore() {
   return connection;
 }
 
-function records<T extends CollectionName>(db: Db, name: T) {
+export function records<T extends CollectionName>(db: Db, name: T) {
   return db.collection<RecordDoc<T>>(name);
 }
 

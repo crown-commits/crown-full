@@ -104,7 +104,7 @@ Open the website on port 3000 and the dashboard on port 3001. Check `http://127.
 | --- | --- | --- |
 | Root `.env.local` | `BACKEND_URL`, `PUBLIC_SITE_URL` and `ADMIN_URL` | [Public app example](.env.example) |
 | `admin/.env.local` | `BACKEND_URL` and `PUBLIC_SITE_URL` | [Admin app example](admin/.env.example) |
-| `backend/.env` | MongoDB, staff credentials, media storage, payment keys and API settings | [Backend example](backend/.env.example) |
+| `backend/.env` | MongoDB, staff credentials, media storage, payment and email settings | [Backend example](backend/.env.example) |
 
 `BACKEND_URL` is the API origin. `PUBLIC_SITE_URL` sets the public origin for social previews and copied event links. `ADMIN_URL` sets the staff origin embedded in ticket QR codes and legacy admin redirects. Use full origins with the scheme and port where applicable.
 
@@ -114,10 +114,13 @@ Open the website on port 3000 and the dashboard on port 3001. Check `http://127.
 | `ADMIN_PASSWORD` and `SESSION_SECRET` | Staff password and secret used to sign staff sessions and draft previews. Use a long random signing secret in production. |
 | `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` | Cloudflare R2 bucket and credentials for event uploads. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` | Razorpay checkout credentials and webhook signing secret. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `PUBLIC_SITE_URL` | Enable booking emails. Set the sender to an address on a verified Resend domain and the URL to the public website origin. |
 | `PORT` and `HOST` | API port and bind address. They default to `5000` and `0.0.0.0`. |
 | `TRUST_PROXY_HOPS` | Number of trusted proxies in front of the API, when applicable. |
 
 Keep real secrets in the backend environment or the hosting provider’s secret settings. The examples use placeholder values.
+
+Guests who provide an email receive their QR tickets after a free booking or a confirmed payment. For an unfinished paid checkout, the backend waits until the 15-minute hold ends and rechecks Razorpay before sending a reminder. [Resend sender setup](https://resend.com/docs/knowledge-base/how-do-I-create-an-email-address-or-sender-in-resend)
 
 ## Cloudflare R2
 

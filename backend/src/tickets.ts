@@ -102,7 +102,7 @@ ticketRoutes.get("/tickets/:ref", async (req, res) => {
   const event = db.events.find((item) => item.id === checked.eventId);
   if (!event) return res.status(404).json({ error: "Event not found." });
   return res.json({
-    order: { ...checked, token: undefined }, status: orderState(checked),
+    order: { ...checked, token: undefined, emailDelivery: undefined }, status: orderState(checked),
     event: { slug: event.slug, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt,
       cancelled: event.status === "cancelled" || Boolean(event.deletedAt) },
   });

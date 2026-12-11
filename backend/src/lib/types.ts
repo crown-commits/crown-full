@@ -44,6 +44,11 @@ export type OrderItem = { tierId: string; name: string; price: number; admits: n
 export type Ticket = { code: string; tierId: string; tierName: string; admits: number; checkedInAt: string | null };
 
 export type OrderStatus = "pending" | "paid" | "cancelled" | "refunded";
+export type OrderEmailDelivery = {
+  kind: "confirmation" | "unpaid";
+  nextAttemptAt: string;
+  firstAttemptAt?: string;
+};
 
 export type Order = {
   ref: string;
@@ -55,6 +60,7 @@ export type Order = {
   name: string;
   phone: string;
   email: string | null;
+  emailDelivery?: OrderEmailDelivery;
   status: OrderStatus;
   razorpayOrderId: string | null;
   razorpayPaymentId: string | null;
