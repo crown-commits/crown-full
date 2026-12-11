@@ -85,7 +85,7 @@ export function useCheckout({ eventId, holdMinutes, theme = "#14221f" }: Options
   }
 
   /** Validates, holds the tickets and opens Razorpay. Returns false when the form needs attention. */
-  async function book(items: { tierId: string; qty: number }[]) {
+  async function book(items: { tierId: string; qty: number }[], expectedAmountPaise?: number) {
     setMessage(null);
     const local: Record<string, string> = {};
     if (items.length === 0) local.items = "Choose at least one ticket.";
@@ -125,6 +125,13 @@ export function useCheckout({ eventId, holdMinutes, theme = "#14221f" }: Options
 
     const { ref, token } = json as { ref: string; token: string };
     const ticketsUrl = `/tickets/${ref}?k=${token}&new=1`;
+    if (expectedAmountPaise !== undefined && (json.free ? 0 : json.amount) !== expectedAmountPaise) {
+      if (!json.free) await cancel(ref, token);
+      setMessage({ kind: "error", text: "The payment amount could not be confirmed. Please contact the hotel to book." });
+      setStage("idle");
+      router.refresh();
+      return false;
+    }
     if (json.free) {
       router.push(ticketsUrl);
       return true;

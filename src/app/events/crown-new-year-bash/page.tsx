@@ -73,7 +73,7 @@ export default async function NewYearBashPage({ searchParams }: { searchParams: 
   const faqs = [
     {
       q: "Is GST included in the pass price?",
-      a: `No. Pass prices are shown before tax, and ${GST_PERCENT}% GST is added at checkout. Your order summary shows the GST and the total, and Razorpay charges exactly that total. For example, a ${rupees(bash.passes[2].price)} couple pass comes to ${rupees(withGst(bash.passes[2].price).total)}.`,
+      a: `Pass prices are shown before tax. ${GST_PERCENT}% GST is added, and the final amount appears in Razorpay checkout.`,
     },
     {
       q: "What is the drinks cover?",

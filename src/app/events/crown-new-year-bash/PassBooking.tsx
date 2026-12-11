@@ -63,7 +63,7 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
   const n = lines.reduce((sum, line) => sum + line.qty, 0);
   const guests = lines.reduce((sum, line) => sum + line.qty * line.guests, 0);
   const drinks = lines.reduce((sum, line) => sum + line.qty * line.drinksCover, 0);
-  const { subtotal, gst, total } = withGst(lines.reduce((sum, line) => sum + line.qty * line.price, 0));
+  const { subtotal, total } = withGst(lines.reduce((sum, line) => sum + line.qty * line.price, 0));
   const detailsDone = contact.name.trim().length >= 2 && contact.phone.replace(/\D/g, "").length >= 10;
   const step = n === 0 ? 1 : !detailsDone ? 2 : 3;
   const onSale = passes.some(({ tier }) => tier && tier.remaining > 0);
@@ -81,7 +81,7 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
   };
 
   const pay = async () => {
-    const ok = await book(lines.map(({ tierId, qty: q }) => ({ tierId, qty: q })));
+    const ok = await book(lines.map(({ tierId, qty: q }) => ({ tierId, qty: q })), Math.round(total * 100));
     if (!ok) {
       requestAnimationFrame(() => summary.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
     }
@@ -111,7 +111,7 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
       : stage === "paying" ? "Complete payment in the Razorpay window"
         : stage === "verifying" ? "Confirming payment…"
           : n === 0 ? "Add a pass to continue"
-            : `Pay ${rupees(total)} securely`;
+            : "Continue to Razorpay";
 
   return (
     <section id="tickets" className={styles.passes} aria-labelledby="passes-title">
@@ -135,7 +135,6 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
               const available = Boolean(tier && tier.remaining > 0);
               const low = tier && available && tier.remaining <= LOW_STOCK;
               const atCap = tier ? q >= Math.min(tier.maxPerOrder, tier.remaining) || n >= maxTotal : true;
-              const priced = withGst(pass.price);
               return (
                 <li key={pass.name} className={styles.pass} data-selected={q > 0} data-available={available}>
                   <div className={styles.passTop}>
@@ -148,9 +147,6 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
                     <p className={styles.passPrice}>
                       <strong>{rupees(pass.price)}</strong>
                       <span>+ {GST_PERCENT}% GST</span>
-                    </p>
-                    <p className={styles.passTotal}>
-                      {rupees(priced.total)} total incl. {rupees(priced.gst)} GST
                     </p>
                     {q > 0 && (
                       <span className={styles.passCheck} aria-hidden="true">
@@ -230,7 +226,7 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
             ) : (
               <>
                 {lines.length === 0 ? (
-                  <p className={styles.empty}>{onSale ? "Add a pass to see your total, including GST." : "All passes are sold out."}</p>
+                  <p className={styles.empty}>{onSale ? "Add a pass to see your order." : "All passes are sold out."}</p>
                 ) : (
                   <ul className={styles.lines}>
                     {lines.map((line) => (
@@ -244,9 +240,7 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
                 {errors.items && <p className={styles.error}>{errors.items}</p>}
 
                 <dl className={styles.totals} aria-live="polite">
-                  <div><dt>Subtotal</dt><dd>{rupees(subtotal)}</dd></div>
-                  <div><dt>GST ({GST_PERCENT}%)</dt><dd>{rupees(gst)}</dd></div>
-                  <div className={styles.grand}><dt>Total payable</dt><dd>{rupees(total)}</dd></div>
+                  <div><dt>Pass price</dt><dd>{rupees(subtotal)} + {GST_PERCENT}% GST</dd></div>
                 </dl>
                 {n > 0 && (
                   <p className={styles.includes}>
@@ -318,8 +312,8 @@ export default function PassBooking({ booking, notice }: { booking: PassCheckout
       {booking && onSale && (
         <div className={styles.mobileBar} data-show={barVisible} aria-hidden={!barVisible}>
           <div>
-            <strong>{n > 0 ? rupees(total) : `From ${rupees(fromPrice)}`}</strong>
-            <span>{n > 0 ? `${count(n)} ${n === 1 ? "pass" : "passes"} · incl. ${GST_PERCENT}% GST` : `+ ${GST_PERCENT}% GST per pass`}</span>
+            <strong>{n > 0 ? rupees(subtotal) : `From ${rupees(fromPrice)}`}</strong>
+            <span>+ {GST_PERCENT}% GST{n > 0 ? ` · ${count(n)} ${n === 1 ? "pass" : "passes"}` : " per pass"}</span>
           </div>
           <button type="button" tabIndex={barVisible ? 0 : -1} onClick={() => {
             if (n > 0) {

@@ -53,8 +53,8 @@ export default function Nav({ overlay = false }: { overlay?: boolean }) {
       data-open={open}
     >
       <div className={styles.bar}>
-        <Link href="/" className={styles.mark} aria-label="Crown Palace, home" onClick={() => setOpen(false)}>
-          Crown Palace
+        <Link href="/" className={styles.mark} aria-label="Hotel The Crown Palace, home" onClick={() => setOpen(false)}>
+          Hotel The Crown Palace
         </Link>
 
         <nav aria-label="Main" className={styles.links}>
