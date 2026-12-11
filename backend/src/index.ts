@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import express, { type ErrorRequestHandler } from "express";
 import { connectStore } from "./lib/store";
 import { OrderError } from "./lib/events";
+import { GST_PERCENT } from "./lib/gst";
 import { startOrderEmails } from "./lib/order-emails";
 import { staffRoutes } from "./staff";
 import { ticketRoutes } from "./tickets";
@@ -20,7 +21,7 @@ async function start() {
 
   app.get("/api/health", async (_req, res) => {
     await db.command({ ping: 1 });
-    res.json({ ok: true });
+    res.json({ ok: true, gstPercent: GST_PERCENT });
   });
   app.use("/api", publicRoutes, ticketRoutes);
   app.use("/api/staff", staffRoutes);
