@@ -5,7 +5,7 @@ import { readDB } from "./lib/store";
 
 export const publicRoutes = express.Router();
 publicRoutes.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
-
+//ok
 publicRoutes.get("/events", async (_req, res) => {
   const db = await readDB();
   const now = Date.now();
