@@ -15,19 +15,19 @@ export const newYearBash = {
   passes: [
     {
       name: "Female stag pass", price: 1500, guests: 1, drinksCover: 600,
-      admission: "Admits one female guest. Single entry.", artwork: "female-stag-pass.png",
+      admission: "Admits one female guest. Single entry.",
     },
     {
       name: "Male stag pass", price: 2499, guests: 1, drinksCover: 600,
-      admission: "Admits one male guest. Single entry.", artwork: "male-stag-pass.png",
+      admission: "Admits one male guest. Single entry.",
     },
     {
       name: "Couple pass", price: 3000, guests: 2, drinksCover: 1200,
-      admission: "Admits one couple (two guests). Single entry.", artwork: "couple-pass.png",
+      admission: "Admits one couple (two guests). Single entry.",
     },
     {
       name: "Group pass", price: 6000, guests: 4, drinksCover: 2400,
-      admission: "Admits four guests, including at least two female guests.", artwork: "group-pass.png",
+      admission: "Admits four guests, including at least two female guests.",
     },
   ],
   foodCloses: "11:30 pm",

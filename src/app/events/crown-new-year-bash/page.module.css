@@ -315,22 +315,6 @@
 
 .rules li { margin-top: 5px; }
 
-.artwork summary {
-  width: fit-content;
-  min-height: 44px;
-  padding-block: 10px;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-
-.artwork img {
-  width: 100%;
-  height: auto;
-  margin-top: 10px;
-  border-radius: 6px;
-}
-
 .passBox {
   overflow: hidden;
   border: 1px solid #d4b9a3;
@@ -339,12 +323,24 @@
 }
 
 .passDetails {
-  padding: 15px clamp(17px, 2.2vw, 29px) 8px;
+  padding: 15px clamp(17px, 2.2vw, 29px) 18px;
   background: #fff9f0;
 }
 
 .passDetails p {
   min-height: 3.2em;
+}
+
+.passDetails .primary, .passAvailability {
+  margin-top: 10px;
+}
+
+.passAvailability {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  color: #713d49;
+  font-weight: 650;
 }
 
 .ticket {
@@ -384,14 +380,14 @@
 }
 
 .booking {
-  display: grid;
-  gap: 12px;
-  padding: clamp(19px, 3.2vw, 36px);
+  overflow: hidden;
   border: 1px solid #d4b9a3;
   border-radius: 10px;
   background: #fff9f0;
   scroll-margin-top: var(--nav-h);
 }
+
+.booking > p { padding: clamp(19px, 3.2vw, 36px); }
 
 .venue { border-top: 1px solid var(--line); }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { count, rupees } from "@/lib/dates";
 import styles from "./TicketPanel.module.css";
 
@@ -15,6 +15,8 @@ export type TierView = {
   remaining: number;
 };
 
+export type TicketPanelHandle = { selectTier: (tierId: string) => boolean };
+
 type Props = {
   eventId: string;
   title: string;
@@ -22,6 +24,7 @@ type Props = {
   salesOpen: boolean;
   maxTotal: number;
   holdMinutes: number;
+  ref?: Ref<TicketPanelHandle>;
 };
 
 type RazorpayResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
@@ -59,7 +62,7 @@ function loadCheckout(): Promise<boolean> {
 
 type Stage = "idle" | "starting" | "paying" | "verifying";
 
-export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal, holdMinutes }: Props) {
+export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal, holdMinutes, ref }: Props) {
   const router = useRouter();
   const firstOpen = tiers.find((t) => t.remaining > 0);
   const [qty, setQty] = useState<Record<string, number>>(() => (firstOpen ? { [firstOpen.id]: 1 } : {}));
@@ -68,6 +71,17 @@ export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "error" | "note"; text: string } | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
+
+  useImperativeHandle(ref, () => ({
+    selectTier(tierId) {
+      const tier = tiers.find(({ id }) => id === tierId);
+      if (stage !== "idle" || !salesOpen || !tier || tier.remaining <= 0) return false;
+      setQty((current) => ({ [tierId]: Math.min(current[tierId] || 1, tier.remaining, tier.maxPerOrder, maxTotal) }));
+      setMessage(null);
+      setErrors((current) => ({ ...current, items: "" }));
+      return true;
+    },
+  }), [maxTotal, salesOpen, stage, tiers]);
 
   // Remember contact details on this device for the next booking.
   useEffect(() => {
