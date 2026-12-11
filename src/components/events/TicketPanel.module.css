@@ -227,3 +227,33 @@
   line-height: 1.5;
   color: var(--mist);
 }
+
+.breakdown {
+  display: grid;
+  gap: 6px;
+  margin: 18px 0 0;
+  font-size: 0.9375rem;
+  color: var(--mist);
+}
+
+.breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.breakdown dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.totalFig small {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-text);
+  font-size: 0.75rem;
+  font-stretch: normal;
+  font-variation-settings: normal;
+  text-align: right;
+  color: var(--mist);
+}

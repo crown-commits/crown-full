@@ -72,6 +72,7 @@ export default async function SalesPage({ searchParams }: {
                     <td><strong>{order.name}</strong><small>{order.phone}</small>{order.email && <small>{order.email}</small>}</td>
                     <td>
                       <strong>{order.amount ? rupees(order.amount) : "Free"}</strong>
+                      {order.gst ? <small>Incl. {rupees(order.gst)} GST</small> : null}
                       {order.paidAt && <small>{fmtDayShort(order.paidAt)} at {fmtClock(order.paidAt)}</small>}
                       {order.razorpayPaymentId && <small>{order.razorpayPaymentId}</small>}
                     </td>

@@ -38,7 +38,7 @@ export default function MidnightCountdown({ serverNow }: { serverNow: number }) 
       {units.map(({ label, value }) => (
         <div className={styles.countdownUnit} key={label}>
           <dt>{label}</dt>
-          <dd>{String(value).padStart(2, "0")}</dd>
+          <dd><span key={value}>{String(value).padStart(2, "0")}</span></dd>
         </div>
       ))}
     </dl>

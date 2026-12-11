@@ -1,9 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { useImperativeHandle, useMemo, useState, type Ref } from "react";
 import { count, rupees } from "@/lib/dates";
+import { GST_PERCENT, withGst } from "@/lib/pricing";
 import styles from "./TicketPanel.module.css";
+import { useCheckout } from "./useCheckout";
 
 export type TierView = {
   id: string;
@@ -27,50 +28,11 @@ type Props = {
   ref?: Ref<TicketPanelHandle>;
 };
 
-type RazorpayResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
-type RazorpayInstance = { open: () => void; on: (event: string, cb: (r: { error: { description: string } }) => void) => void };
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
-  }
-}
-
-const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
-const CONTACT_KEY = "cp-contact";
-let checkoutRequest: Promise<boolean> | null = null;
-
-function loadCheckout(): Promise<boolean> {
-  if (window.Razorpay) return Promise.resolve(true);
-  checkoutRequest ??= new Promise<boolean>((resolve) => {
-    const script = document.createElement("script");
-    const finish = (loaded: boolean) => {
-      window.clearTimeout(timeout);
-      if (!loaded) script.remove();
-      resolve(loaded);
-    };
-    const timeout = window.setTimeout(() => finish(false), 12_000);
-    script.addEventListener("load", () => finish(Boolean(window.Razorpay)), { once: true });
-    script.addEventListener("error", () => finish(false), { once: true });
-    script.src = CHECKOUT_SRC;
-    script.async = true;
-    document.body.appendChild(script);
-  }).finally(() => {
-    checkoutRequest = null;
-  });
-  return checkoutRequest;
-}
-
-type Stage = "idle" | "starting" | "paying" | "verifying";
-
 export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal, holdMinutes, ref }: Props) {
-  const router = useRouter();
   const firstOpen = tiers.find((t) => t.remaining > 0);
   const [qty, setQty] = useState<Record<string, number>>(() => (firstOpen ? { [firstOpen.id]: 1 } : {}));
-  const [contact, setContact] = useState({ name: "", phone: "", email: "" });
-  const [company, setCompany] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState<{ kind: "error" | "note"; text: string } | null>(null);
-  const [stage, setStage] = useState<Stage>("idle");
+  const { contact, setField: set, company, setCompany, errors, setErrors, message, setMessage, stage, busy, book: startCheckout } =
+    useCheckout({ eventId, holdMinutes });
 
   useImperativeHandle(ref, () => ({
     selectTier(tierId) {
@@ -81,27 +43,20 @@ export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal
       setErrors((current) => ({ ...current, items: "" }));
       return true;
     },
-  }), [maxTotal, salesOpen, stage, tiers]);
-
-  // Remember contact details on this device for the next booking.
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(CONTACT_KEY) ?? "null");
-      if (saved && typeof saved === "object") setContact((c) => ({ ...c, ...saved }));
-    } catch {}
-  }, []);
+  }), [maxTotal, salesOpen, stage, tiers, setErrors, setMessage]);
 
   const totals = useMemo(() => {
     let n = 0;
     let admits = 0;
-    let amount = 0;
+    let subtotal = 0;
     for (const t of tiers) {
       const q = qty[t.id] ?? 0;
       n += q;
       admits += q * t.admits;
-      amount += q * t.price;
+      subtotal += q * t.price;
     }
-    return { n, admits, amount };
+    const { gst, total } = withGst(subtotal);
+    return { n, admits, subtotal, gst, amount: total };
   }, [qty, tiers]);
 
   const change = (t: TierView, delta: number) => {
@@ -115,118 +70,8 @@ export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal
     });
   };
 
-  const set = (k: keyof typeof contact, v: string) => {
-    setContact((c) => ({ ...c, [k]: v }));
-    setErrors((e) => ({ ...e, [k]: "" }));
-  };
+  const book = () => startCheckout(Object.entries(qty).filter(([, q]) => q > 0).map(([tierId, q]) => ({ tierId, qty: q })));
 
-  async function cancel(ref: string, token: string) {
-    const response = await fetch("/api/orders/cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref, token }),
-    }).catch(() => null);
-    const state = await response?.json().catch(() => null);
-    return state?.status;
-  }
-
-  async function book() {
-    setMessage(null);
-    const local: Record<string, string> = {};
-    if (totals.n === 0) local.items = "Choose at least one ticket.";
-    if (contact.name.trim().length < 2) local.name = "Enter your name.";
-    if (contact.phone.replace(/\D/g, "").length < 10) local.phone = "Enter a 10-digit mobile number.";
-    if (Object.values(local).some(Boolean)) {
-      setErrors(local);
-      return;
-    }
-    try {
-      localStorage.setItem(CONTACT_KEY, JSON.stringify(contact));
-    } catch {}
-
-    setStage("starting");
-    let json: Record<string, any>;
-    try {
-      const res = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          eventId,
-          items: Object.entries(qty).filter(([, q]) => q > 0).map(([tierId, q]) => ({ tierId, qty: q })),
-          ...contact,
-          company,
-        }),
-      });
-      json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (json.errors) setErrors(json.errors);
-        setMessage({ kind: "error", text: json.error ?? "Check the details above and try again." });
-        setStage("idle");
-        if (res.status === 409) router.refresh();
-        return;
-      }
-    } catch {
-      setMessage({ kind: "error", text: "The booking didn't go through. Check your connection and try again." });
-      setStage("idle");
-      return;
-    }
-
-    const { ref, token } = json as { ref: string; token: string };
-    const ticketsUrl = `/tickets/${ref}?k=${token}&new=1`;
-    if (json.free) {
-      router.push(ticketsUrl);
-      return;
-    }
-
-    if (!(await loadCheckout()) || !window.Razorpay) {
-      await cancel(ref, token);
-      setMessage({ kind: "error", text: "The payment window didn't load. Check your connection and try again." });
-      setStage("idle");
-      return;
-    }
-
-    const rzp = new window.Razorpay({
-      key: json.keyId,
-      order_id: json.razorpayOrderId,
-      amount: json.amount,
-      currency: json.currency,
-      name: "Crown Palace, Sagar",
-      description: json.description,
-      prefill: json.prefill,
-      notes: { ref },
-      theme: { color: "#14221f" },
-      timeout: Math.max(120, (json.holdMinutes ?? holdMinutes) * 60 - 60),
-      modal: {
-        confirm_close: true,
-        ondismiss: async () => {
-          const status = await cancel(ref, token);
-          if (status === "paid") {
-            router.push(ticketsUrl);
-            return;
-          }
-          setStage("idle");
-          setMessage({ kind: "note", text: status === "cancelled" ? "Checkout closed and the tickets were released." : "Checkout closed. Check your payment status before trying again." });
-        },
-      },
-      handler: async (r: RazorpayResponse) => {
-        setStage("verifying");
-        await fetch("/api/orders/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ref, token, ...r }),
-        }).catch(() => undefined);
-        // The tickets page also checks with Razorpay, so it's safe to go there either way.
-        router.push(ticketsUrl);
-      },
-    });
-    rzp.on("payment.failed", (r) => {
-      setMessage({ kind: "error", text: `${r.error.description} You can try another way to pay in the same window.` });
-    });
-    setStage("paying");
-    rzp.open();
-  }
-
-  const busy = stage !== "idle";
   const buttonText =
     stage === "starting"
       ? "Holding your tickets…"
@@ -263,7 +108,7 @@ export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal
               <div className={styles.tierInfo}>
                 <span className={styles.tierName}>{t.name}</span>
                 <span className={styles.tierMeta}>
-                  {t.price === 0 ? "Free" : rupees(t.price)}
+                  {t.price === 0 ? "Free" : `${rupees(t.price)} + ${GST_PERCENT}% GST`}
                   {t.admits > 1 ? `, admits ${t.admits}` : ""}
                 </span>
                 {t.note && <span className={styles.tierNote}>{t.note}</span>}
@@ -297,13 +142,22 @@ export default function TicketPanel({ eventId, title, tiers, salesOpen, maxTotal
       </ul>
       {errors.items && <p className={styles.error}>{errors.items}</p>}
 
+      {totals.gst > 0 && (
+        <dl className={styles.breakdown}>
+          <div><dt>Ticket price</dt><dd>{rupees(totals.subtotal)}</dd></div>
+          <div><dt>GST ({GST_PERCENT}%)</dt><dd>{rupees(totals.gst)}</dd></div>
+        </dl>
+      )}
       <div className={styles.total} aria-live="polite">
         <span className={styles.totalLabel}>
           {totals.n === 0
             ? "No tickets chosen"
             : `${count(totals.n)} ${totals.n === 1 ? "ticket" : "tickets"}${totals.admits !== totals.n ? `, admits ${totals.admits}` : ""}`}
         </span>
-        <span className={styles.totalFig}>{rupees(totals.amount)}</span>
+        <span className={styles.totalFig}>
+          {rupees(totals.amount)}
+          {totals.gst > 0 && <small>incl. GST</small>}
+        </span>
       </div>
 
       <div className={styles.fields}>

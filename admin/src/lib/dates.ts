@@ -82,7 +82,13 @@ export function count(n: number): string {
   return neg ? `-${out}` : out;
 }
 
-export const rupees = (n: number) => `₹${count(n)}`;
+/** ₹2,949.82 when there are paise, ₹1,500 when there aren't. */
+export function rupees(n: number) {
+  const totalPaise = Math.round(Math.abs(n) * 100);
+  const paise = totalPaise % 100;
+  const sign = n < 0 && totalPaise ? "-" : "";
+  return `${sign}₹${count((totalPaise - paise) / 100)}${paise ? `.${String(paise).padStart(2, "0")}` : ""}`;
+}
 
 /** +919876543210 -> +91 98765 43210 */
 export function fmtPhone(p: string): string {

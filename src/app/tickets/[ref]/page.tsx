@@ -9,6 +9,7 @@ import PrintButton from "@/components/events/PrintButton";
 import { mapsLink, site } from "@/content/site";
 import { adminUrl, getTickets } from "@/lib/backend";
 import { count, fmtPhone, rupees } from "@/lib/dates";
+import { GST_PERCENT } from "@/lib/pricing";
 import { fmtWhen } from "@/lib/time";
 import BookingTicket from "./BookingTicket";
 import TicketsReveal from "./TicketsReveal";
@@ -119,8 +120,14 @@ export default async function TicketsPage({ params, searchParams }: { params: Pa
                   </dd>
                 </div>
               ))}
+              {order.gst ? (
+                <div>
+                  <dt>GST ({GST_PERCENT}%)</dt>
+                  <dd>{rupees(order.gst)}</dd>
+                </div>
+              ) : null}
               <div>
-                <dt>{order.amount === 0 ? "Total" : "Paid"}</dt>
+                <dt>{order.amount === 0 ? "Total" : order.gst ? "Paid (incl. GST)" : "Paid"}</dt>
                 <dd>{order.amount === 0 ? "Free" : rupees(order.amount)}</dd>
               </div>
               <div>

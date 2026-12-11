@@ -50,8 +50,12 @@ export type Order = {
   token: string;
   eventId: string;
   items: OrderItem[];
-  /** Total in rupees. */
+  /** Amount charged in rupees, including GST. May include paise. */
   amount: number;
+  /** Ticket price before GST, in rupees. Missing on orders created before GST was added. */
+  subtotal?: number;
+  /** GST charged on the subtotal, in rupees. */
+  gst?: number;
   name: string;
   phone: string;
   email: string | null;

@@ -72,7 +72,7 @@ Staff sign in with the configured password and receive a 12-hour session. Draft 
 ## Booking and check-in
 
 1. A guest selects ticket quantities and enters contact details. The API checks capacity and order limits against MongoDB. The overall limit is 10 tickets per order.
-2. A free order issues its QR passes immediately. Paid orders go through Razorpay in INR. The API holds the inventory for up to 15 minutes while the guest pays.
+2. A free order issues its QR passes immediately. Paid orders add 18% GST to the ticket prices, and the API records the subtotal, GST and total on the order. Razorpay charges the GST-inclusive total in INR and shows the breakdown in the checkout description. The rate is `GST_PERCENT` in [`backend/src/lib/gst.ts`](backend/src/lib/gst.ts), mirrored for display in [`src/lib/pricing.ts`](src/lib/pricing.ts). The API holds the inventory for up to 15 minutes while the guest pays.
 3. The API verifies the checkout signature and confirms the captured payment before issuing passes. The status check and signed webhook can reconcile an order when the guest closes the checkout page.
 4. The guest opens their private link and shows the QR at the entrance. The QR points to the admin check-in page. Staff can enter the code manually and see the number of guests admitted. A repeat scan shows the original check-in time.
 

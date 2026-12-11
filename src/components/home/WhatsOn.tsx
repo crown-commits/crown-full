@@ -7,7 +7,7 @@ import { dateParts, fmtClock, fmtDayShort, fmtWhen } from "@/lib/time";
 import styles from "./WhatsOn.module.css";
 
 export function priceLabel(n: number) {
-  return n === 0 ? "Free" : `From ${rupees(n)}`;
+  return n === 0 ? "Free" : `From ${rupees(n)} + GST`;
 }
 
 /**
