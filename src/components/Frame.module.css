@@ -1,0 +1,13 @@
+.frame {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: var(--deep);
+}
+
+.inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}

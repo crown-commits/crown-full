@@ -1,0 +1,59 @@
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: var(--stone);
+  color: var(--lake);
+}
+
+:global(html.js:not(.rm):not(.cp-seen)) .loader {
+  display: flex;
+  /* Safety net: never cover the page for long if a script fails */
+  animation: cp-loader-fallback 0s linear 7s forwards;
+}
+
+@keyframes cp-loader-fallback {
+  to {
+    visibility: hidden;
+  }
+}
+
+.word {
+  display: flex;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 1rem + 7vw, 6.5rem);
+  font-weight: 250;
+  font-stretch: 80%;
+  font-variation-settings: "wdth" 80;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.mask > span {
+  display: inline-block;
+}
+
+.line {
+  display: block;
+  width: min(280px, 50vw);
+  height: 1px;
+  background: var(--lake);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.place {
+  font-size: var(--step--1);
+  color: var(--reed);
+}

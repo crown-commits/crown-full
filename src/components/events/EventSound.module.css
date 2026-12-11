@@ -1,0 +1,55 @@
+.control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: #f4dfc9;
+}
+
+.control button {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  padding: 0 .9rem;
+  border: 1px solid #f4dfc950;
+  border-radius: 99px;
+  background: #201018a8;
+  font-size: .76rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.control button:hover {
+  border-color: currentColor;
+}
+
+.wave {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  color: var(--event-accent, #f1bd86);
+}
+
+.wave i {
+  width: 2px;
+  height: 7px;
+  border-radius: 9px;
+  background: currentColor;
+}
+
+.wave i:nth-child(2), .wave i:nth-child(4) { height: 11px; }
+.wave i:nth-child(3) { height: 16px; }
+
+.control button[aria-pressed="true"] i { animation: pulse .8s alternate infinite; }
+.control button[aria-pressed="true"] i:nth-child(even) { animation-delay: -.4s; }
+
+.status {
+  margin-left: .6rem;
+  font-size: .76rem;
+}
+
+@keyframes pulse {
+  from { transform: scaleY(.35); }
+  to { transform: scaleY(1); }
+}

@@ -1,0 +1,14 @@
+.mosaic {
+  height: clamp(56px, 6.8vw, 100px);
+  overflow: hidden;
+  border-block: 1px solid #936349;
+  background:
+    radial-gradient(ellipse at 66% 24%, #67392d80, transparent 63%),
+    repeating-linear-gradient(83deg, #f5be8516 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(173deg, #f5be8512 0 1px, transparent 1px 30px),
+    #251019;
+}
+
+.surface {
+  mask-image: linear-gradient(90deg, #0005, #000 22% 79%, #0008);
+}

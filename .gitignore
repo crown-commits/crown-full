@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+data/
+.env
+.env.*
+!.env.example
+,env
+,env.*
+_research/
+.claude/
+*.tsbuildinfo
+next-env.d.ts
